@@ -1,0 +1,1 @@
+grep -vE "found org|found com|found commons|:: |^	|^\[Stage|^$|artifacts copied|Ivy Default|The jars for|added as a dependency|^:|confs:|WARN AdminClientConfig|WARN NativeCodeLoader|Setting default log level|To adjust logging|retrieving ::|WARN ResolveWriteToStream|WARN ProcfsMetricsGetter|modules in use|resolution report"

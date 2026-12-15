@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meteo — tableau de bord global</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --plan:#f9f9f9; --surface:#ffffff; --encre:#191919; --encre-2:#666666;
+  --grille:#e7e7e7; --axe:#c2c2c2; --bord:rgba(11,11,11,.10);
+  --serie-1:#257de0; --serie-2:#f47230; --serie-3:#00b894;
+  --serie-4:#f2a600; --serie-5:#ee7fac; --serie-6:#008a17;
+  --bon:#0aac23; --attention:#fbb315; --serieux:#f18a59; --critique:#dc3c3d;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --plan:#0b0b0b; --surface:#191919; --encre:#efefef; --encre-2:#9c9c9c;
+    --grille:#303030; --axe:#474747; --bord:rgba(255,255,255,.10);
+    --serie-1:#338ced; --serie-2:#e76624; --serie-3:#00a888;
+    --serie-4:#d28e05; --serie-5:#e24d8b; --serie-6:#0aac23;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plan);color:var(--encre);
+     font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;line-height:1.5}
+.page{max-width:1180px;margin:0 auto;padding:28px 20px 56px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:17px;margin:0 0 2px;font-weight:600}
+.sous{color:var(--encre-2);font-size:13px;margin:0}
+.entete{margin-bottom:22px}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0 26px}
+.tuile{background:var(--surface);border:1px solid var(--bord);border-radius:10px;padding:14px 16px}
+.tuile .valeur{font-size:27px;font-weight:600;letter-spacing:-.01em}
+.tuile .libelle{color:var(--encre-2);font-size:12.5px;margin-top:2px}
+.carte{background:var(--surface);border:1px solid var(--bord);border-radius:10px;
+       padding:18px 18px 12px;margin-bottom:20px}
+.carte header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:10px}
+.bascule{background:none;border:1px solid var(--bord);border-radius:6px;color:var(--encre-2);
+         font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.bascule:hover{color:var(--encre)}
+.legende{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;color:var(--encre-2);font-size:12.5px}
+.legende span{display:inline-flex;align-items:center;gap:6px}
+.pastille{width:11px;height:11px;border-radius:3px;display:inline-block}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.grille{stroke:var(--grille);stroke-width:1}
+.axe{stroke:var(--axe);stroke-width:1}
+.tick{fill:var(--encre-2);font-size:11px}
+.trait{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.point{stroke:var(--surface);stroke-width:1.5}
+.viseur{stroke:var(--axe);stroke-width:1;stroke-dasharray:3 3;visibility:hidden}
+.s1{stroke:var(--serie-1)}.s2{stroke:var(--serie-2)}.s3{stroke:var(--serie-3)}
+.s4{stroke:var(--serie-4)}.s5{stroke:var(--serie-5)}.s6{stroke:var(--serie-6)}
+.f1{fill:var(--serie-1)}.f2{fill:var(--serie-2)}.f3{fill:var(--serie-3)}
+.f4{fill:var(--serie-4)}.f5{fill:var(--serie-5)}.f6{fill:var(--serie-6)}
+.bande-1{fill:var(--attention);opacity:.08}.bande-2{fill:var(--critique);opacity:.08}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--grille)}
+th{color:var(--encre-2);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.cache{display:none}
+.infobulle{position:fixed;pointer-events:none;background:var(--surface);color:var(--encre);
+           border:1px solid var(--bord);border-radius:8px;padding:8px 10px;font-size:12.5px;
+           box-shadow:0 6px 20px rgba(0,0,0,.14);opacity:0;transition:opacity .08s;z-index:9}
+.infobulle b{font-weight:600}
+.pied{color:var(--encre-2);font-size:12px;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="entete">
+    <h1>Meteo — tableau de bord global</h1>
+    <p class="sous">Temps reel, climatologie sur dix ans, records et anomalies.
+       Toutes les donnees viennent de Kafka et de HDFS, construites par les exercices 1 a 13.</p>
+  </div>
+  <div class="tuiles" id="tuiles"></div>
+
+  <section class="carte">
+    <header>
+      <div><h2>Temps reel — temperature</h2>
+           <p class="sous">topic <code>weather_transformed</code>, archive <code>/hdfs-data/{pays}/{ville}/alerts.json</code></p></div>
+      <button class="bascule" data-cible="t-reel-temp">Voir le tableau</button>
+    </header>
+    <div id="reel-temp"></div><div class="legende" id="leg-reel-temp"></div>
+    <div class="cache" id="t-reel-temp"></div>
+  </section>
+
+  <section class="carte">
+    <header>
+      <div><h2>Temps reel — vitesse du vent</h2>
+           <p class="sous">bandes de fond : alerte level_1 (10-20 m/s) et level_2 (au-dela de 20 m/s)</p></div>
+      <button class="bascule" data-cible="t-reel-vent">Voir le tableau</button>
+    </header>
+    <div id="reel-vent"></div><div class="legende" id="leg-reel-vent"></div>
+    <div class="cache" id="t-reel-vent"></div>
+  </section>
+
+  <section class="carte">
+    <header>
+      <div><h2>Climatologie — temperature moyenne par mois</h2>
+           <p class="sous">profils saisonniers calcules sur dix ans d'archives (exercices 11 et 12)</p></div>
+      <button class="bascule" data-cible="t-climato">Voir le tableau</button>
+    </header>
+    <div id="climato"></div><div class="legende" id="leg-climato"></div>
+    <div class="cache" id="t-climato"></div>
+  </section>
+
+  <section class="carte">
+    <header>
+      <div><h2>Anomalies detectees</h2>
+           <p class="sous">comparaison temps reel / profil historique, topic <code>weather_anomalies</code></p></div>
+      <button class="bascule" data-cible="t-anomalies">Voir le tableau</button>
+    </header>
+    <div id="anomalies"></div>
+    <div class="cache" id="t-anomalies"></div>
+  </section>
+
+  <section class="carte">
+    <header><div><h2>Records de la decennie</h2>
+      <p class="sous">topic <code>weather_records</code> — exercice 10</p></div></header>
+    <div id="records"></div>
+  </section>
+
+  <p class="pied" id="pied"></p>
+</div>
+<div class="infobulle" id="infobulle"></div>
+
+<script>
+const D = {"genere_le": "2026-12-15 13:37 UTC", "racine": "/hdfs-data", "topics": ["weather_stream", "weather_transformed", "weather_history_raw", "weather_records", "weather_anomalies"], "villes": ["Alice Springs", "Dubai", "Paris", "Reykjavik", "Singapore", "Sydney"], "journees_historiques": 21912, "temps_reel": [{"heure": "13:35:42", "city": "Alice Springs", "country": "Australia", "temperature": 36.1, "windspeed": 14.44, "wind_alert_level": "level_1", "heat_alert_level": "level_2"}, {"heure": "13:35:42", "city": "Dubai", "country": "United Arab Emirates", "temperature": 27.1, "windspeed": 3.28, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:35:42", "city": "Paris", "country": "France", "temperature": 9.4, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:35:42", "city": "Reykjavik", "country": "Iceland", "temperature": -0.7, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:35:42", "city": "Singapore", "country": "Singapore", "temperature": 33.2, "windspeed": 9.03, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:35:42", "city": "Sydney", "country": "Australia", "temperature": 28.1, "windspeed": 2.67, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:35:47", "city": "Alice Springs", "country": "Australia", "temperature": 16.4, "windspeed": 15.17, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:35:47", "city": "Dubai", "country": "United Arab Emirates", "temperature": 14.3, "windspeed": 10.11, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:35:47", "city": "Paris", "country": "France", "temperature": 16.0, "windspeed": 8.5, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:35:47", "city": "Reykjavik", "country": "Iceland", "temperature": 7.2, "windspeed": 9.22, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:35:47", "city": "Singapore", "country": "Singapore", "temperature": 33.9, "windspeed": 4.61, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:35:47", "city": "Sydney", "country": "Australia", "temperature": 15.4, "windspeed": 12.44, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:35:52", "city": "Alice Springs", "country": "Australia", "temperature": 35.2, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_2"}, {"heure": "13:35:52", "city": "Dubai", "country": "United Arab Emirates", "temperature": 27.9, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:35:52", "city": "Paris", "country": "France", "temperature": 12.3, "windspeed": 12.72, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:35:52", "city": "Reykjavik", "country": "Iceland", "temperature": 6.7, "windspeed": 1.44, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:35:52", "city": "Singapore", "country": "Singapore", "temperature": 26.5, "windspeed": 2.17, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:35:52", "city": "Sydney", "country": "Australia", "temperature": 32.3, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:35:57", "city": "Alice Springs", "country": "Australia", "temperature": 32.4, "windspeed": 6.17, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:35:57", "city": "Dubai", "country": "United Arab Emirates", "temperature": 23.4, "windspeed": 6.28, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:35:57", "city": "Paris", "country": "France", "temperature": 14.4, "windspeed": 14.5, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:35:57", "city": "Reykjavik", "country": "Iceland", "temperature": 1.2, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:35:57", "city": "Singapore", "country": "Singapore", "temperature": 14.7, "windspeed": 5.56, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:35:57", "city": "Sydney", "country": "Australia", "temperature": 12.5, "windspeed": 1.47, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:02", "city": "Alice Springs", "country": "Australia", "temperature": 33.7, "windspeed": 15.5, "wind_alert_level": "level_1", "heat_alert_level": "level_1"}, {"heure": "13:36:02", "city": "Dubai", "country": "United Arab Emirates", "temperature": 26.2, "windspeed": 8.94, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:36:02", "city": "Paris", "country": "France", "temperature": 3.6, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:02", "city": "Reykjavik", "country": "Iceland", "temperature": 14.0, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:02", "city": "Singapore", "country": "Singapore", "temperature": 19.6, "windspeed": 11.69, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:36:02", "city": "Sydney", "country": "Australia", "temperature": 28.5, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:36:07", "city": "Alice Springs", "country": "Australia", "temperature": 33.1, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:36:07", "city": "Dubai", "country": "United Arab Emirates", "temperature": 16.0, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:07", "city": "Paris", "country": "France", "temperature": 1.8, "windspeed": 3.94, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:07", "city": "Reykjavik", "country": "Iceland", "temperature": 3.6, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:07", "city": "Singapore", "country": "Singapore", "temperature": 14.0, "windspeed": 3.14, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:07", "city": "Sydney", "country": "Australia", "temperature": 21.4, "windspeed": 0.11, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:12", "city": "Alice Springs", "country": "Australia", "temperature": 38.8, "windspeed": 10.39, "wind_alert_level": "level_1", "heat_alert_level": "level_2"}, {"heure": "13:36:12", "city": "Dubai", "country": "United Arab Emirates", "temperature": 31.2, "windspeed": 7.03, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:36:12", "city": "Paris", "country": "France", "temperature": 17.2, "windspeed": 11.72, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:36:12", "city": "Reykjavik", "country": "Iceland", "temperature": -5.7, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:12", "city": "Singapore", "country": "Singapore", "temperature": 36.4, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_2"}, {"heure": "13:36:12", "city": "Sydney", "country": "Australia", "temperature": 28.9, "windspeed": 13.86, "wind_alert_level": "level_1", "heat_alert_level": "level_1"}, {"heure": "13:36:17", "city": "Alice Springs", "country": "Australia", "temperature": 23.8, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:17", "city": "Dubai", "country": "United Arab Emirates", "temperature": 12.0, "windspeed": 2.72, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:17", "city": "Paris", "country": "France", "temperature": 10.8, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:17", "city": "Reykjavik", "country": "Iceland", "temperature": -0.6, "windspeed": 14.92, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:36:17", "city": "Singapore", "country": "Singapore", "temperature": 31.7, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:36:17", "city": "Sydney", "country": "Australia", "temperature": 24.0, "windspeed": 13.42, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:36:22", "city": "Alice Springs", "country": "Australia", "temperature": 28.3, "windspeed": 3.36, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:36:22", "city": "Dubai", "country": "United Arab Emirates", "temperature": 35.7, "windspeed": 7.22, "wind_alert_level": "level_0", "heat_alert_level": "level_2"}, {"heure": "13:36:22", "city": "Paris", "country": "France", "temperature": 18.6, "windspeed": 5.89, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:22", "city": "Reykjavik", "country": "Iceland", "temperature": -4.3, "windspeed": 4.28, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:22", "city": "Singapore", "country": "Singapore", "temperature": 24.6, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:22", "city": "Sydney", "country": "Australia", "temperature": 12.5, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:27", "city": "Alice Springs", "country": "Australia", "temperature": 22.4, "windspeed": 2.22, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:27", "city": "Dubai", "country": "United Arab Emirates", "temperature": 22.5, "windspeed": 0.0, "wind_alert_level": "level_0", "heat_alert_level": "level_0"}, {"heure": "13:36:27", "city": "Paris", "country": "France", "temperature": 14.0, "windspeed": 13.78, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:36:27", "city": "Reykjavik", "country": "Iceland", "temperature": -7.0, "windspeed": 12.31, "wind_alert_level": "level_1", "heat_alert_level": "level_0"}, {"heure": "13:36:27", "city": "Singapore", "country": "Singapore", "temperature": 29.5, "windspeed": 6.53, "wind_alert_level": "level_0", "heat_alert_level": "level_1"}, {"heure": "13:36:27", "city": "Sydney", "country": "Australia", "temperature": 33.1, "windspeed": 12.61, "wind_alert_level": "level_1", "heat_alert_level": "level_1"}], "climatologie": [{"city": "Alice Springs", "country": "Australia", "mois": 1, "temp_mean": 30.77, "wind_mean": 6.81, "alert_probability": 1.0}, {"city": "Alice Springs", "country": "Australia", "mois": 2, "temp_mean": 29.1, "wind_mean": 6.49, "alert_probability": 0.961}, {"city": "Alice Springs", "country": "Australia", "mois": 3, "temp_mean": 26.83, "wind_mean": 6.11, "alert_probability": 0.8935}, {"city": "Alice Springs", "country": "Australia", "mois": 4, "temp_mean": 21.9, "wind_mean": 5.71, "alert_probability": 0.8033}, {"city": "Alice Springs", "country": "Australia", "mois": 5, "temp_mean": 16.14, "wind_mean": 5.53, "alert_probability": 0.2839}, {"city": "Alice Springs", "country": "Australia", "mois": 6, "temp_mean": 13.31, "wind_mean": 5.14, "alert_probability": 0.11}, {"city": "Alice Springs", "country": "Australia", "mois": 7, "temp_mean": 13.47, "wind_mean": 5.43, "alert_probability": 0.1613}, {"city": "Alice Springs", "country": "Australia", "mois": 8, "temp_mean": 16.6, "wind_mean": 5.81, "alert_probability": 0.3903}, {"city": "Alice Springs", "country": "Australia", "mois": 9, "temp_mean": 21.17, "wind_mean": 6.5, "alert_probability": 0.76}, {"city": "Alice Springs", "country": "Australia", "mois": 10, "temp_mean": 25.28, "wind_mean": 6.63, "alert_probability": 0.9516}, {"city": "Alice Springs", "country": "Australia", "mois": 11, "temp_mean": 26.68, "wind_mean": 6.41, "alert_probability": 0.95}, {"city": "Alice Springs", "country": "Australia", "mois": 12, "temp_mean": 29.62, "wind_mean": 6.46, "alert_probability": 0.9742}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 1, "temp_mean": 19.13, "wind_mean": 5.95, "alert_probability": 0.3968}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 2, "temp_mean": 20.45, "wind_mean": 6.31, "alert_probability": 0.6135}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 3, "temp_mean": 23.37, "wind_mean": 6.9, "alert_probability": 0.8581}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 4, "temp_mean": 27.33, "wind_mean": 6.82, "alert_probability": 0.9933}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 5, "temp_mean": 31.21, "wind_mean": 7.02, "alert_probability": 1.0}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 6, "temp_mean": 34.11, "wind_mean": 6.75, "alert_probability": 1.0}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 7, "temp_mean": 35.9, "wind_mean": 6.93, "alert_probability": 1.0}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 8, "temp_mean": 35.81, "wind_mean": 6.67, "alert_probability": 1.0}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 9, "temp_mean": 33.37, "wind_mean": 6.53, "alert_probability": 1.0}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 10, "temp_mean": 29.9, "wind_mean": 6.11, "alert_probability": 1.0}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 11, "temp_mean": 25.5, "wind_mean": 5.72, "alert_probability": 0.99}, {"city": "Dubai", "country": "United Arab Emirates", "mois": 12, "temp_mean": 21.33, "wind_mean": 5.4, "alert_probability": 0.8226}, {"city": "Paris", "country": "France", "mois": 1, "temp_mean": 4.53, "wind_mean": 5.63, "alert_probability": 0.0484}, {"city": "Paris", "country": "France", "mois": 2, "temp_mean": 6.31, "wind_mean": 5.78, "alert_probability": 0.0638}, {"city": "Paris", "country": "France", "mois": 3, "temp_mean": 8.38, "wind_mean": 5.52, "alert_probability": 0.0387}, {"city": "Paris", "country": "France", "mois": 4, "temp_mean": 11.29, "wind_mean": 5.01, "alert_probability": 0.0367}, {"city": "Paris", "country": "France", "mois": 5, "temp_mean": 14.9, "wind_mean": 4.9, "alert_probability": 0.1323}, {"city": "Paris", "country": "France", "mois": 6, "temp_mean": 19.46, "wind_mean": 4.75, "alert_probability": 0.4167}, {"city": "Paris", "country": "France", "mois": 7, "temp_mean": 20.97, "wind_mean": 4.76, "alert_probability": 0.529}, {"city": "Paris", "country": "France", "mois": 8, "temp_mean": 20.57, "wind_mean": 4.62, "alert_probability": 0.529}, {"city": "Paris", "country": "France", "mois": 9, "temp_mean": 17.14, "wind_mean": 4.69, "alert_probability": 0.2367}, {"city": "Paris", "country": "France", "mois": 10, "temp_mean": 13.3, "wind_mean": 5.31, "alert_probability": 0.0581}, {"city": "Paris", "country": "France", "mois": 11, "temp_mean": 8.08, "wind_mean": 5.18, "alert_probability": 0.02}, {"city": "Paris", "country": "France", "mois": 12, "temp_mean": 5.94, "wind_mean": 5.52, "alert_probability": 0.0581}, {"city": "Reykjavik", "country": "Iceland", "mois": 1, "temp_mean": -0.42, "wind_mean": 7.52, "alert_probability": 0.1935}, {"city": "Reykjavik", "country": "Iceland", "mois": 2, "temp_mean": 0.4, "wind_mean": 7.75, "alert_probability": 0.2376}, {"city": "Reykjavik", "country": "Iceland", "mois": 3, "temp_mean": 0.96, "wind_mean": 6.91, "alert_probability": 0.1484}, {"city": "Reykjavik", "country": "Iceland", "mois": 4, "temp_mean": 3.97, "wind_mean": 6.49, "alert_probability": 0.0967}, {"city": "Reykjavik", "country": "Iceland", "mois": 5, "temp_mean": 6.64, "wind_mean": 5.88, "alert_probability": 0.0613}, {"city": "Reykjavik", "country": "Iceland", "mois": 6, "temp_mean": 9.02, "wind_mean": 5.3, "alert_probability": 0.0233}, {"city": "Reykjavik", "country": "Iceland", "mois": 7, "temp_mean": 10.96, "wind_mean": 5.08, "alert_probability": 0.0258}, {"city": "Reykjavik", "country": "Iceland", "mois": 8, "temp_mean": 10.62, "wind_mean": 5.2, "alert_probability": 0.0323}, {"city": "Reykjavik", "country": "Iceland", "mois": 9, "temp_mean": 8.08, "wind_mean": 6.26, "alert_probability": 0.1033}, {"city": "Reykjavik", "country": "Iceland", "mois": 10, "temp_mean": 4.66, "wind_mean": 6.38, "alert_probability": 0.1161}, {"city": "Reykjavik", "country": "Iceland", "mois": 11, "temp_mean": 2.06, "wind_mean": 6.85, "alert_probability": 0.1667}, {"city": "Reykjavik", "country": "Iceland", "mois": 12, "temp_mean": 0.0, "wind_mean": 7.08, "alert_probability": 0.1484}, {"city": "Singapore", "country": "Singapore", "mois": 1, "temp_mean": 26.26, "wind_mean": 5.68, "alert_probability": 0.9806}, {"city": "Singapore", "country": "Singapore", "mois": 2, "temp_mean": 26.79, "wind_mean": 5.99, "alert_probability": 1.0}, {"city": "Singapore", "country": "Singapore", "mois": 3, "temp_mean": 27.33, "wind_mean": 5.09, "alert_probability": 0.9935}, {"city": "Singapore", "country": "Singapore", "mois": 4, "temp_mean": 27.55, "wind_mean": 3.99, "alert_probability": 1.0}, {"city": "Singapore", "country": "Singapore", "mois": 5, "temp_mean": 28.02, "wind_mean": 4.11, "alert_probability": 1.0}, {"city": "Singapore", "country": "Singapore", "mois": 6, "temp_mean": 27.8, "wind_mean": 4.5, "alert_probability": 1.0}, {"city": "Singapore", "country": "Singapore", "mois": 7, "temp_mean": 27.86, "wind_mean": 5.04, "alert_probability": 1.0}, {"city": "Singapore", "country": "Singapore", "mois": 8, "temp_mean": 27.7, "wind_mean": 5.13, "alert_probability": 1.0}, {"city": "Singapore", "country": "Singapore", "mois": 9, "temp_mean": 27.61, "wind_mean": 4.75, "alert_probability": 1.0}, {"city": "Singapore", "country": "Singapore", "mois": 10, "temp_mean": 27.51, "wind_mean": 4.33, "alert_probability": 1.0}, {"city": "Singapore", "country": "Singapore", "mois": 11, "temp_mean": 26.83, "wind_mean": 4.13, "alert_probability": 1.0}, {"city": "Singapore", "country": "Singapore", "mois": 12, "temp_mean": 26.49, "wind_mean": 4.86, "alert_probability": 1.0}, {"city": "Sydney", "country": "Australia", "mois": 1, "temp_mean": 22.82, "wind_mean": 6.34, "alert_probability": 0.7194}, {"city": "Sydney", "country": "Australia", "mois": 2, "temp_mean": 22.46, "wind_mean": 6.19, "alert_probability": 0.6631}, {"city": "Sydney", "country": "Australia", "mois": 3, "temp_mean": 21.17, "wind_mean": 5.82, "alert_probability": 0.4581}, {"city": "Sydney", "country": "Australia", "mois": 4, "temp_mean": 18.17, "wind_mean": 5.04, "alert_probability": 0.21}, {"city": "Sydney", "country": "Australia", "mois": 5, "temp_mean": 14.97, "wind_mean": 5.12, "alert_probability": 0.0323}, {"city": "Sydney", "country": "Australia", "mois": 6, "temp_mean": 12.36, "wind_mean": 5.1, "alert_probability": 0.0167}, {"city": "Sydney", "country": "Australia", "mois": 7, "temp_mean": 12.14, "wind_mean": 5.54, "alert_probability": 0.0194}, {"city": "Sydney", "country": "Australia", "mois": 8, "temp_mean": 13.04, "wind_mean": 5.66, "alert_probability": 0.0452}, {"city": "Sydney", "country": "Australia", "mois": 9, "temp_mean": 15.79, "wind_mean": 6.2, "alert_probability": 0.2067}, {"city": "Sydney", "country": "Australia", "mois": 10, "temp_mean": 17.91, "wind_mean": 6.3, "alert_probability": 0.2968}, {"city": "Sydney", "country": "Australia", "mois": 11, "temp_mean": 19.57, "wind_mean": 6.4, "alert_probability": 0.3933}, {"city": "Sydney", "country": "Australia", "mois": 12, "temp_mean": 21.66, "wind_mean": 6.32, "alert_probability": 0.6419}], "records": [{"country": "Australia", "city": "Alice Springs", "decennie_debut": "2016-12-09", "decennie_fin": "2026-12-08", "jours_analyses": 3652, "jour_le_plus_chaud": "2019-12-25", "temp_max_decennie": 45.0, "jour_le_plus_froid": "2024-07-03", "temp_min_decennie": -1.5, "jour_rafale_max": "2018-08-30", "vent_max_decennie_ms": 14.0, "periode_pluvieuse_debut": "2024-03-20", "periode_pluvieuse_fin": "2024-03-26", "precipitations_7j_mm": 130.5}, {"country": "Australia", "city": "Sydney", "decennie_debut": "2016-12-09", "decennie_fin": "2026-12-08", "jours_analyses": 3652, "jour_le_plus_chaud": "2020-01-04", "temp_max_decennie": 42.0, "jour_le_plus_froid": "2018-07-15", "temp_min_decennie": 1.0, "jour_rafale_max": "2020-02-09", "vent_max_decennie_ms": 13.56, "periode_pluvieuse_debut": "2020-02-06", "periode_pluvieuse_fin": "2020-02-12", "precipitations_7j_mm": 249.4}, {"country": "France", "city": "Paris", "decennie_debut": "2016-12-09", "decennie_fin": "2026-12-08", "jours_analyses": 3652, "jour_le_plus_chaud": "2019-07-25", "temp_max_decennie": 40.7, "jour_le_plus_froid": "2018-02-08", "temp_min_decennie": -10.2, "jour_rafale_max": "2017-01-12", "vent_max_decennie_ms": 14.44, "periode_pluvieuse_debut": "2025-07-19", "periode_pluvieuse_fin": "2025-07-25", "precipitations_7j_mm": 76.5}, {"country": "Iceland", "city": "Reykjavik", "decennie_debut": "2016-12-09", "decennie_fin": "2026-12-08", "jours_analyses": 3652, "jour_le_plus_chaud": "2018-07-29", "temp_max_decennie": 21.3, "jour_le_plus_froid": "2023-01-18", "temp_min_decennie": -16.6, "jour_rafale_max": "2025-01-31", "vent_max_decennie_ms": 19.08, "periode_pluvieuse_debut": "2026-11-22", "periode_pluvieuse_fin": "2026-11-28", "precipitations_7j_mm": 158.6}, {"country": "Singapore", "city": "Singapore", "decennie_debut": "2016-12-09", "decennie_fin": "2026-12-08", "jours_analyses": 3652, "jour_le_plus_chaud": "2025-05-26", "temp_max_decennie": 35.2, "jour_le_plus_froid": "2025-01-11", "temp_min_decennie": 22.2, "jour_rafale_max": "2022-09-22", "vent_max_decennie_ms": 10.5, "periode_pluvieuse_debut": "2020-06-12", "periode_pluvieuse_fin": "2020-06-18", "precipitations_7j_mm": 255.3}, {"country": "United Arab Emirates", "city": "Dubai", "decennie_debut": "2016-12-09", "decennie_fin": "2026-12-08", "jours_analyses": 3652, "jour_le_plus_chaud": "2017-07-07", "temp_max_decennie": 47.9, "jour_le_plus_froid": "2021-01-09", "temp_min_decennie": 7.8, "jour_rafale_max": "2017-02-03", "vent_max_decennie_ms": 14.89, "periode_pluvieuse_debut": "2026-03-21", "periode_pluvieuse_fin": "2026-03-27", "precipitations_7j_mm": 296.9}], "anomalies": [{"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:35:42Z", "variable": "temperature", "observed_value": 36.1, "expected_value": 29.62, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:35:42Z", "variable": "windspeed", "observed_value": 14.44, "expected_value": 9.34, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Dubai", "country": "United Arab Emirates", "event_time": "2026-12-15T13:35:42Z", "variable": "temperature", "observed_value": 27.1, "expected_value": 21.33, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Singapore", "country": "Singapore", "event_time": "2026-12-15T13:35:42Z", "variable": "temperature", "observed_value": 33.2, "expected_value": 26.49, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Singapore", "country": "Singapore", "event_time": "2026-12-15T13:35:42Z", "variable": "windspeed", "observed_value": 9.03, "expected_value": 7.38, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:35:42Z", "variable": "temperature", "observed_value": 28.1, "expected_value": 21.66, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:35:47Z", "variable": "temperature", "observed_value": 16.4, "expected_value": 29.62, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:35:47Z", "variable": "windspeed", "observed_value": 15.17, "expected_value": 9.34, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Dubai", "country": "United Arab Emirates", "event_time": "2026-12-15T13:35:47Z", "variable": "temperature", "observed_value": 14.3, "expected_value": 21.33, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Dubai", "country": "United Arab Emirates", "event_time": "2026-12-15T13:35:47Z", "variable": "windspeed", "observed_value": 10.11, "expected_value": 8.1, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:35:47Z", "variable": "temperature", "observed_value": 16.0, "expected_value": 5.94, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Reykjavik", "country": "Iceland", "event_time": "2026-12-15T13:35:47Z", "variable": "temperature", "observed_value": 7.2, "expected_value": 0.0, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Singapore", "country": "Singapore", "event_time": "2026-12-15T13:35:47Z", "variable": "temperature", "observed_value": 33.9, "expected_value": 26.49, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:35:47Z", "variable": "temperature", "observed_value": 15.4, "expected_value": 21.66, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:35:47Z", "variable": "windspeed", "observed_value": 12.44, "expected_value": 9.46, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:35:52Z", "variable": "temperature", "observed_value": 35.2, "expected_value": 29.62, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Dubai", "country": "United Arab Emirates", "event_time": "2026-12-15T13:35:52Z", "variable": "temperature", "observed_value": 27.9, "expected_value": 21.33, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:35:52Z", "variable": "temperature", "observed_value": 12.3, "expected_value": 5.94, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:35:52Z", "variable": "windspeed", "observed_value": 12.72, "expected_value": 10.42, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:35:52Z", "variable": "alert_frequency", "observed_value": 1.0, "expected_value": 0.0581, "is_anomaly": "true", "anomaly_type": "unexpected_alert"}, {"city": "Reykjavik", "country": "Iceland", "event_time": "2026-12-15T13:35:52Z", "variable": "temperature", "observed_value": 6.7, "expected_value": 0.0, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:35:52Z", "variable": "temperature", "observed_value": 32.3, "expected_value": 21.66, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:35:57Z", "variable": "temperature", "observed_value": 14.4, "expected_value": 5.94, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:35:57Z", "variable": "windspeed", "observed_value": 14.5, "expected_value": 10.42, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:35:57Z", "variable": "alert_frequency", "observed_value": 1.0, "expected_value": 0.0581, "is_anomaly": "true", "anomaly_type": "unexpected_alert"}, {"city": "Singapore", "country": "Singapore", "event_time": "2026-12-15T13:35:57Z", "variable": "temperature", "observed_value": 14.7, "expected_value": 26.49, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:35:57Z", "variable": "temperature", "observed_value": 12.5, "expected_value": 21.66, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:36:02Z", "variable": "windspeed", "observed_value": 15.5, "expected_value": 9.34, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Dubai", "country": "United Arab Emirates", "event_time": "2026-12-15T13:36:02Z", "variable": "windspeed", "observed_value": 8.94, "expected_value": 8.1, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Reykjavik", "country": "Iceland", "event_time": "2026-12-15T13:36:02Z", "variable": "temperature", "observed_value": 14.0, "expected_value": 0.0, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Singapore", "country": "Singapore", "event_time": "2026-12-15T13:36:02Z", "variable": "temperature", "observed_value": 19.6, "expected_value": 26.49, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Singapore", "country": "Singapore", "event_time": "2026-12-15T13:36:02Z", "variable": "windspeed", "observed_value": 11.69, "expected_value": 7.38, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:36:02Z", "variable": "temperature", "observed_value": 28.5, "expected_value": 21.66, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Dubai", "country": "United Arab Emirates", "event_time": "2026-12-15T13:36:07Z", "variable": "temperature", "observed_value": 16.0, "expected_value": 21.33, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Singapore", "country": "Singapore", "event_time": "2026-12-15T13:36:07Z", "variable": "temperature", "observed_value": 14.0, "expected_value": 26.49, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:36:12Z", "variable": "temperature", "observed_value": 38.8, "expected_value": 29.62, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:36:12Z", "variable": "windspeed", "observed_value": 10.39, "expected_value": 9.34, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Dubai", "country": "United Arab Emirates", "event_time": "2026-12-15T13:36:12Z", "variable": "temperature", "observed_value": 31.2, "expected_value": 21.33, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:36:12Z", "variable": "temperature", "observed_value": 17.2, "expected_value": 5.94, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:36:12Z", "variable": "windspeed", "observed_value": 11.72, "expected_value": 10.42, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:36:12Z", "variable": "alert_frequency", "observed_value": 1.0, "expected_value": 0.0581, "is_anomaly": "true", "anomaly_type": "unexpected_alert"}, {"city": "Reykjavik", "country": "Iceland", "event_time": "2026-12-15T13:36:12Z", "variable": "temperature", "observed_value": -5.7, "expected_value": 0.0, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Singapore", "country": "Singapore", "event_time": "2026-12-15T13:36:12Z", "variable": "temperature", "observed_value": 36.4, "expected_value": 26.49, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:36:12Z", "variable": "temperature", "observed_value": 28.9, "expected_value": 21.66, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:36:12Z", "variable": "windspeed", "observed_value": 13.86, "expected_value": 9.46, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:36:17Z", "variable": "temperature", "observed_value": 23.8, "expected_value": 29.62, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Dubai", "country": "United Arab Emirates", "event_time": "2026-12-15T13:36:17Z", "variable": "temperature", "observed_value": 12.0, "expected_value": 21.33, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Reykjavik", "country": "Iceland", "event_time": "2026-12-15T13:36:17Z", "variable": "windspeed", "observed_value": 14.92, "expected_value": 13.12, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Singapore", "country": "Singapore", "event_time": "2026-12-15T13:36:17Z", "variable": "temperature", "observed_value": 31.7, "expected_value": 26.49, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:36:17Z", "variable": "windspeed", "observed_value": 13.42, "expected_value": 9.46, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Dubai", "country": "United Arab Emirates", "event_time": "2026-12-15T13:36:22Z", "variable": "temperature", "observed_value": 35.7, "expected_value": 21.33, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:36:22Z", "variable": "temperature", "observed_value": 18.6, "expected_value": 5.94, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:36:22Z", "variable": "temperature", "observed_value": 12.5, "expected_value": 21.66, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Alice Springs", "country": "Australia", "event_time": "2026-12-15T13:36:27Z", "variable": "temperature", "observed_value": 22.4, "expected_value": 29.62, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:36:27Z", "variable": "temperature", "observed_value": 14.0, "expected_value": 5.94, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:36:27Z", "variable": "windspeed", "observed_value": 13.78, "expected_value": 10.42, "is_anomaly": "true", "anomaly_type": "wind_burst"}, {"city": "Paris", "country": "France", "event_time": "2026-12-15T13:36:27Z", "variable": "alert_frequency", "observed_value": 1.0, "expected_value": 0.0581, "is_anomaly": "true", "anomaly_type": "unexpected_alert"}, {"city": "Reykjavik", "country": "Iceland", "event_time": "2026-12-15T13:36:27Z", "variable": "temperature", "observed_value": -7.0, "expected_value": 0.0, "is_anomaly": "true", "anomaly_type": "cold_spell"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:36:27Z", "variable": "temperature", "observed_value": 33.1, "expected_value": 21.66, "is_anomaly": "true", "anomaly_type": "heat_wave"}, {"city": "Sydney", "country": "Australia", "event_time": "2026-12-15T13:36:27Z", "variable": "windspeed", "observed_value": 12.61, "expected_value": 9.46, "is_anomaly": "true", "anomaly_type": "wind_burst"}]};
+const bulle = document.getElementById("infobulle");
+const nf = (v, d = 1) => (v === null || v === undefined) ? "—" : Number(v).toFixed(d);
+
+function montrer(evt, html){
+  bulle.innerHTML = html;
+  bulle.style.opacity = 1;
+  bulle.style.left = Math.min(evt.clientX + 14, innerWidth - bulle.offsetWidth - 10) + "px";
+  bulle.style.top  = Math.min(evt.clientY + 14, innerHeight - bulle.offsetHeight - 10) + "px";
+}
+const cacher = () => bulle.style.opacity = 0;
+
+/* Graphique en lignes : viseur + infobulle au survol, legende, bandes de seuil facultatives. */
+function tracerLignes(cible, legende, {x, series, unite, bandes = []}){
+  const L = 880, H = 320, mg = {h: 16, d: 16, b: 46, g: 52};
+  const ig = L - mg.g - mg.d, ih = H - mg.h - mg.b;
+  const valeurs = series.flatMap(s => s.valeurs).filter(v => v !== null);
+  let bas = Math.min(...valeurs), haut = Math.max(...valeurs);
+  const marge = (haut - bas || 1) * 0.12; bas -= marge; haut += marge;
+  const px = i => mg.g + (x.length === 1 ? ig / 2 : i * ig / (x.length - 1));
+  const py = v => mg.h + ih - (v - bas) / (haut - bas) * ih;
+
+  const ticks = 5, pas = (haut - bas) / ticks;
+  let svg = `<svg viewBox="0 0 ${L} ${H}" role="img">`;
+  bandes.forEach(b => {
+    const y1 = py(Math.min(b.max, haut)), y2 = py(Math.max(b.min, bas));
+    if (y2 > y1) svg += `<rect class="bande-${b.niveau}" x="${mg.g}" y="${y1}" width="${ig}" height="${y2 - y1}"/>`;
+  });
+  for (let i = 0; i <= ticks; i++){
+    const v = bas + i * pas, y = py(v);
+    svg += `<line class="grille" x1="${mg.g}" y1="${y}" x2="${L - mg.d}" y2="${y}"/>`
+         + `<text class="tick" x="${mg.g - 8}" y="${y + 4}" text-anchor="end">${nf(v, 0)}</text>`;
+  }
+  svg += `<line class="axe" x1="${mg.g}" y1="${mg.h + ih}" x2="${L - mg.d}" y2="${mg.h + ih}"/>`;
+  const saut = Math.ceil(x.length / 12);
+  x.forEach((etiquette, i) => { if (i % saut === 0)
+    svg += `<text class="tick" x="${px(i)}" y="${H - mg.b + 20}" text-anchor="middle">${etiquette}</text>`; });
+  svg += `<text class="tick" x="${mg.g - 8}" y="${mg.h - 6}" text-anchor="end">${unite}</text>`;
+  svg += `<line class="viseur" id="${cible}-viseur" y1="${mg.h}" y2="${mg.h + ih}"/>`;
+
+  series.forEach((s, rang) => {
+    const n = rang % 6 + 1;
+    const d = s.valeurs.map((v, i) => v === null ? null : `${px(i)},${py(v)}`)
+                       .filter(Boolean).map((p, i) => (i ? "L" : "M") + p).join(" ");
+    svg += `<path class="trait s${n}" d="${d}"/>`;
+    s.valeurs.forEach((v, i) => { if (v !== null)
+      svg += `<circle class="point f${n}" cx="${px(i)}" cy="${py(v)}" r="4"/>`; });
+  });
+  /* bandes de survol larges : la cible est plus grande que la marque */
+  x.forEach((etiquette, i) => {
+    svg += `<rect x="${px(i) - ig / (2 * Math.max(x.length - 1, 1))}" y="${mg.h}"
+             width="${ig / Math.max(x.length - 1, 1)}" height="${ih}" fill="transparent"
+             data-i="${i}" class="zone"/>`;
+  });
+  svg += `</svg>`;
+  document.getElementById(cible).innerHTML = svg;
+
+  const noeud = document.getElementById(cible);
+  const viseur = document.getElementById(`${cible}-viseur`);
+  noeud.querySelectorAll(".zone").forEach(zone => {
+    zone.addEventListener("mousemove", evt => {
+      const i = +zone.dataset.i;
+      viseur.setAttribute("x1", px(i)); viseur.setAttribute("x2", px(i));
+      viseur.style.visibility = "visible";
+      const lignes = series.map((s, r) =>
+        `<span style="color:var(--serie-${r % 6 + 1})">&#9632;</span> ${s.nom} <b>${nf(s.valeurs[i])}</b> ${unite}`)
+        .join("<br>");
+      montrer(evt, `<b>${x[i]}</b><br>${lignes}`);
+    });
+    zone.addEventListener("mouseleave", () => { viseur.style.visibility = "hidden"; cacher(); });
+  });
+  if (legende) document.getElementById(legende).innerHTML = series.map((s, r) =>
+    `<span><i class="pastille" style="background:var(--serie-${r % 6 + 1})"></i>${s.nom}</span>`).join("");
+}
+
+/* Barres horizontales, une seule serie : pas de legende, valeur ecrite au bout. */
+function tracerBarres(cible, {etiquettes, valeurs, unite, teintes}){
+  const L = 880, hb = 30, H = etiquettes.length * hb + 34, mg = {g: 170, d: 150};
+  const ig = L - mg.g - mg.d, maxi = Math.max(...valeurs, 1);
+  let svg = `<svg viewBox="0 0 ${L} ${H}" role="img">`;
+  etiquettes.forEach((e, i) => {
+    const y = i * hb + 6, l = valeurs[i] / maxi * ig;
+    const couleur = teintes ? teintes[i] : "var(--serie-1)";
+    svg += `<text class="tick" x="${mg.g - 10}" y="${y + 14}" text-anchor="end">${e}</text>`
+         + `<rect x="${mg.g}" y="${y}" width="${l}" height="19" rx="4" fill="${couleur}" data-i="${i}" class="barre"/>`
+         + `<text class="tick" x="${mg.g + l + 8}" y="${y + 14}">${valeurs[i]} ${unite}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById(cible).innerHTML = svg;
+  document.getElementById(cible).querySelectorAll(".barre").forEach(b => {
+    b.addEventListener("mousemove", evt => montrer(evt,
+      `<b>${etiquettes[+b.dataset.i]}</b><br>${valeurs[+b.dataset.i]} ${unite}`));
+    b.addEventListener("mouseleave", cacher);
+  });
+}
+
+function tracerTableau(cible, colonnes, lignes){
+  document.getElementById(cible).innerHTML =
+    `<table><thead><tr>${colonnes.map(c => `<th>${c.titre}</th>`).join("")}</tr></thead><tbody>` +
+    lignes.map(l => `<tr>${colonnes.map(c => `<td>${l[c.cle] ?? "—"}</td>`).join("")}</tr>`).join("") +
+    `</tbody></table>`;
+}
+
+/* ---- Donnees ---- */
+const villes = D.villes;
+const heures = [...new Set(D.temps_reel.map(r => r.heure))].sort();
+const serie = (champ) => villes.map(v => ({nom: v,
+  valeurs: heures.map(h => {
+    const r = D.temps_reel.find(x => x.city === v && x.heure === h);
+    return r ? r[champ] : null; })}));
+
+document.getElementById("tuiles").innerHTML = [
+  [D.temps_reel.length, "releves temps reel"],
+  [villes.length, "villes suivies"],
+  [D.journees_historiques.toLocaleString("fr-FR"), "journees d'archive"],
+  [D.anomalies.length, "anomalies detectees"],
+].map(([v, l]) => `<div class="tuile"><div class="valeur">${v}</div><div class="libelle">${l}</div></div>`).join("");
+
+tracerLignes("reel-temp", "leg-reel-temp", {x: heures, series: serie("temperature"), unite: "°C",
+  bandes: [{niveau: 1, min: 25, max: 35}, {niveau: 2, min: 35, max: 99}]});
+tracerLignes("reel-vent", "leg-reel-vent", {x: heures, series: serie("windspeed"), unite: "m/s",
+  bandes: [{niveau: 1, min: 10, max: 20}, {niveau: 2, min: 20, max: 99}]});
+
+const MOIS = ["jan","fev","mar","avr","mai","juin","juil","aout","sep","oct","nov","dec"];
+tracerLignes("climato", "leg-climato", {x: MOIS, unite: "°C",
+  series: villes.map(v => ({nom: v,
+    valeurs: MOIS.map((_, i) => {
+      const r = D.climatologie.find(c => c.city === v && c.mois === i + 1);
+      return r ? r.temp_mean : null; })}))});
+
+const parType = {};
+D.anomalies.forEach(a => parType[a.anomaly_type] = (parType[a.anomaly_type] || 0) + 1);
+const typesTries = Object.keys(parType).sort((a, b) => parType[b] - parType[a]);
+const TEINTE = {heat_wave: "var(--critique)", cold_spell: "var(--serie-1)",
+                wind_burst: "var(--serieux)", unexpected_alert: "var(--attention)"};
+tracerBarres("anomalies", {etiquettes: typesTries, valeurs: typesTries.map(t => parType[t]),
+  unite: "anomalies", teintes: typesTries.map(t => TEINTE[t] || "var(--serie-1)")});
+
+tracerTableau("records", [
+  {titre: "Ville", cle: "city"}, {titre: "Pays", cle: "country"},
+  {titre: "Jour le plus chaud", cle: "jour_le_plus_chaud"}, {titre: "°C", cle: "temp_max_decennie"},
+  {titre: "Jour le plus froid", cle: "jour_le_plus_froid"}, {titre: "°C ", cle: "temp_min_decennie"},
+  {titre: "Rafale max", cle: "jour_rafale_max"}, {titre: "m/s", cle: "vent_max_decennie_ms"},
+  {titre: "7 jours les plus pluvieux", cle: "periode_pluvieuse_fin"}, {titre: "mm", cle: "precipitations_7j_mm"},
+], D.records);
+
+/* vues tableau : chaque graphique a son equivalent lisible */
+tracerTableau("t-reel-temp", [{titre: "Heure", cle: "heure"}, {titre: "Ville", cle: "city"},
+  {titre: "°C", cle: "temperature"}, {titre: "Alerte chaleur", cle: "heat_alert_level"}], D.temps_reel);
+tracerTableau("t-reel-vent", [{titre: "Heure", cle: "heure"}, {titre: "Ville", cle: "city"},
+  {titre: "m/s", cle: "windspeed"}, {titre: "Alerte vent", cle: "wind_alert_level"}], D.temps_reel);
+tracerTableau("t-climato", [{titre: "Ville", cle: "city"}, {titre: "Mois", cle: "mois"},
+  {titre: "Temp. moyenne", cle: "temp_mean"}, {titre: "Vent moyen", cle: "wind_mean"},
+  {titre: "Proba. alerte", cle: "alert_probability"}], D.climatologie);
+tracerTableau("t-anomalies", [{titre: "Ville", cle: "city"}, {titre: "Horodatage", cle: "event_time"},
+  {titre: "Variable", cle: "variable"}, {titre: "Observe", cle: "observed_value"},
+  {titre: "Attendu", cle: "expected_value"}, {titre: "Type", cle: "anomaly_type"}], D.anomalies);
+
+document.querySelectorAll(".bascule").forEach(b => b.addEventListener("click", () => {
+  const cible = document.getElementById(b.dataset.cible);
+  const ouvert = cible.classList.toggle("cache") === false;
+  b.textContent = ouvert ? "Masquer le tableau" : "Voir le tableau";
+}));
+
+document.getElementById("pied").textContent =
+  `Genere le ${D.genere_le} — Kafka ${D.topics.join(", ")} · HDFS ${D.racine}`;
+</script>
+</body>
+</html>
+

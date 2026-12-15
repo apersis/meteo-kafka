@@ -1,0 +1,642 @@
+
+======================================================================
+>>> CELL config
+======================================================================
+broker        : kafka:9092
+HDFS (WebHDFS): http://namenode:9870
+scripts       : /home/jovyan/work/scripts
+--- config ok en 0.1s
+
+======================================================================
+>>> CELL remise_a_zero
+======================================================================
+topics supprimes : weather_stream, weather_transformed, weather_history_raw, weather_records, weather_anomalies
+HDFS /hdfs-data efface
+checkpoints effaces
+--- remise_a_zero ok en 5.1s
+
+======================================================================
+>>> CELL ex1_rappel
+======================================================================
+topic 'weather_stream' cree
+exercice 1 rejoue
+--- ex1_rappel ok en 0.2s
+
+======================================================================
+>>> CELL ex2_script
+======================================================================
+Writing /home/jovyan/work/scripts/consumer.py
+--- ex2_script ok en 0.0s
+
+======================================================================
+>>> CELL ex2_run
+======================================================================
+lecture de 'weather_stream' sur kafka:9092 (Ctrl+C pour arreter)
+[13:34:14] p0 o0 cle=- | {'msg': 'Hello Kafka'}
+1 message(s) lu(s)
+--- ex2_run ok en 6.2s
+
+======================================================================
+>>> CELL ex3_script
+======================================================================
+Writing /home/jovyan/work/scripts/producer_current.py
+--- ex3_script ok en 0.0s
+
+======================================================================
+>>> CELL ex3_run
+======================================================================
+topic 'weather_stream' deja present
+o1 inconnu/inconnue | 12.6 °C | 10.2 km/h | code 3
+o2 inconnu/inconnue | 12.6 °C | 10.2 km/h | code 3
+o3 inconnu/inconnue | 12.6 °C | 10.2 km/h | code 3
+o4 inconnu/inconnue | 12.6 °C | 10.2 km/h | code 3
+o5 inconnu/inconnue | 12.6 °C | 10.2 km/h | code 3
+o6 inconnu/inconnue | 12.6 °C | 10.2 km/h | code 3
+6 releve(s) publie(s) dans 'weather_stream'
+--- ex3_run ok en 50.5s
+
+======================================================================
+>>> CELL ex3_verif
+======================================================================
+lecture de 'weather_stream' sur kafka:9092 (Ctrl+C pour arreter)
+[13:34:14] p0 o0 cle=- | {'msg': 'Hello Kafka'}
+[13:34:21] p0 o1 cle=inconnu/inconnue | {'city': None, 'country': None, 'country_code': None, 'latitude': 48.853382, 'longitude': 2.355208, 'elevation': 43.0, 'api_time': '2026-12-15T13:30', 'event_time': '2026-12-15T13:34:21Z', 'temperature': 12.6, 'temperature_unit': '°C', 'windspeed': 10.2, 'windspeed_unit': 'km/h', 'winddirection': 231, 'weathercode': 3, 'is_day': 1}
+[13:34:31] p0 o2 cle=inconnu/inconnue | {'city': None, 'country': None, 'country_code': None, 'latitude': 48.853382, 'longitude': 2.355208, 'elevation': 43.0, 'api_time': '2026-12-15T13:30', 'event_time': '2026-12-15T13:34:31Z', 'temperature': 12.6, 'temperature_unit': '°C', 'windspeed': 10.2, 'windspeed_unit': 'km/h', 'winddirection': 231, 'weathercode': 3, 'is_day': 1}
+[13:34:41] p0 o3 cle=inconnu/inconnue | {'city': None, 'country': None, 'country_code': None, 'latitude': 48.853382, 'longitude': 2.355208, 'elevation': 43.0, 'api_time': '2026-12-15T13:30', 'event_time': '2026-12-15T13:34:41Z', 'temperature': 12.6, 'temperature_unit': '°C', 'windspeed': 10.2, 'windspeed_unit': 'km/h', 'winddirection': 231, 'weathercode': 3, 'is_day': 1}
+[13:34:51] p0 o4 cle=inconnu/inconnue | {'city': None, 'country': None, 'country_code': None, 'latitude': 48.853382, 'longitude': 2.355208, 'elevation': 43.0, 'api_time': '2026-12-15T13:30', 'event_time': '2026-12-15T13:34:51Z', 'temperature': 12.6, 'temperature_unit': '°C', 'windspeed': 10.2, 'windspeed_unit': 'km/h', 'winddirection': 231, 'weathercode': 3, 'is_day': 1}
+[13:35:01] p0 o5 cle=inconnu/inconnue | {'city': None, 'country': None, 'country_code': None, 'latitude': 48.853382, 'longitude': 2.355208, 'elevation': 43.0, 'api_time': '2026-12-15T13:30', 'event_time': '2026-12-15T13:35:01Z', 'temperature': 12.6, 'temperature_unit': '°C', 'windspeed': 10.2, 'windspeed_unit': 'km/h', 'winddirection': 231, 'weathercode': 3, 'is_day': 1}
+[13:35:11] p0 o6 cle=inconnu/inconnue | {'city': None, 'country': None, 'country_code': None, 'latitude': 48.853382, 'longitude': 2.355208, 'elevation': 43.0, 'api_time': '2026-12-15T13:30', 'event_time': '2026-12-15T13:35:11Z', 'temperature': 12.6, 'temperature_unit': '°C', 'windspeed': 10.2, 'windspeed_unit': 'km/h', 'winddirection': 231, 'weathercode': 3, 'is_day': 1}
+7 message(s) lu(s)
+--- ex3_verif ok en 6.2s
+
+======================================================================
+>>> CELL spark_session
+======================================================================
+:: loading settings :: url = jar:file:/usr/local/spark-3.5.0-bin-hadoop3/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /home/jovyan/.ivy2/cache
+The jars for the packages stored in: /home/jovyan/.ivy2/jars
+org.apache.spark#spark-sql-kafka-0-10_2.12 added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-05a59dbe-4970-413d-a9f4-85762ba4dc5d;1.0
+	confs: [default]
+	found org.apache.spark#spark-sql-kafka-0-10_2.12;3.5.0 in central
+	found org.apache.spark#spark-token-provider-kafka-0-10_2.12;3.5.0 in central
+	found org.apache.kafka#kafka-clients;3.4.1 in central
+	found org.lz4#lz4-java;1.8.0 in central
+	found org.xerial.snappy#snappy-java;1.1.10.3 in central
+	found org.slf4j#slf4j-api;2.0.7 in central
+	found org.apache.hadoop#hadoop-client-runtime;3.3.4 in central
+	found org.apache.hadoop#hadoop-client-api;3.3.4 in central
+	found commons-logging#commons-logging;1.1.3 in central
+	found com.google.code.findbugs#jsr305;3.0.0 in central
+	found org.apache.commons#commons-pool2;2.11.1 in central
+:: resolution report :: resolve 328ms :: artifacts dl 9ms
+	:: modules in use:
+	com.google.code.findbugs#jsr305;3.0.0 from central in [default]
+	commons-logging#commons-logging;1.1.3 from central in [default]
+	org.apache.commons#commons-pool2;2.11.1 from central in [default]
+	org.apache.hadoop#hadoop-client-api;3.3.4 from central in [default]
+	org.apache.hadoop#hadoop-client-runtime;3.3.4 from central in [default]
+	org.apache.kafka#kafka-clients;3.4.1 from central in [default]
+	org.apache.spark#spark-sql-kafka-0-10_2.12;3.5.0 from central in [default]
+	org.apache.spark#spark-token-provider-kafka-0-10_2.12;3.5.0 from central in [default]
+	org.lz4#lz4-java;1.8.0 from central in [default]
+	org.slf4j#slf4j-api;2.0.7 from central in [default]
+	org.xerial.snappy#snappy-java;1.1.10.3 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   11  |   0   |   0   |   0   ||   11  |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-05a59dbe-4970-413d-a9f4-85762ba4dc5d
+	confs: [default]
+	0 artifacts copied, 11 already retrieved (0kB/6ms)
+26/12/15 13:35:19 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+Spark 3.5.0 | master spark://spark-master:7077
+Spark UI : http://localhost:4040
+--- spark_session ok en 3.3s
+
+======================================================================
+>>> CELL ex4_schema
+======================================================================
+26/12/15 13:35:23 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+[Stage 0:>                                                          (0 + 1) / 1]                                                                                +-------------------+--------+-------+------------+---------+---------+-----------+---------+-----------+----------------+----------------+
+|event_time         |city    |country|country_code|latitude |longitude|temperature|windspeed|weathercode|wind_alert_level|heat_alert_level|
++-------------------+--------+-------+------------+---------+---------+-----------+---------+-----------+----------------+----------------+
+|2026-12-15 13:34:21|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
+|2026-12-15 13:34:31|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
+|2026-12-15 13:34:41|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
+|2026-12-15 13:34:51|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
+|2026-12-15 13:35:01|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
++-------------------+--------+-------+------------+---------+---------+-----------+---------+-----------+----------------+----------------+
+only showing top 5 rows
+
+--- ex4_schema ok en 6.5s
+
+======================================================================
+>>> CELL ex4_stream
+======================================================================
+26/12/15 13:35:27 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/15 13:35:28 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+[Stage 1:>                                                          (0 + 1) / 1]                                                                                topic 'weather_transformed' cree
+micro-batches traites : 1
+lignes ecrites        : 7
+--- ex4_stream ok en 2.8s
+
+======================================================================
+>>> CELL ex4_verif
+======================================================================
+26/12/15 13:35:30 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
++-------------------+--------+-------+------------+---------+---------+-----------+---------+-----------+----------------+----------------+
+|event_time         |city    |country|country_code|latitude |longitude|temperature|windspeed|weathercode|wind_alert_level|heat_alert_level|
++-------------------+--------+-------+------------+---------+---------+-----------+---------+-----------+----------------+----------------+
+|2026-12-15 13:34:21|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
+|2026-12-15 13:34:31|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
+|2026-12-15 13:34:41|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
+|2026-12-15 13:34:51|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
+|2026-12-15 13:35:01|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
+|2026-12-15 13:35:11|inconnue|inconnu|XX          |48.853382|2.355208 |12.6       |2.83     |3          |level_0         |level_0         |
++-------------------+--------+-------+------------+---------+---------+-----------+---------+-----------+----------------+----------------+
+
+--- ex4_verif ok en 0.8s
+
+======================================================================
+>>> CELL ex5_agregats
+======================================================================
+26/12/15 13:35:31 WARN ResolveWriteToStream: Temporary checkpoint location created which is deleted normally when the query didn't fail: /tmp/temporary-fe8dbbff-3391-4d04-9169-6aabb7875d61. If it's required to delete it under any circumstances, please set spark.sql.streaming.forceDeleteTempCheckpointLocation to true. Important to know deleting temp checkpoint folder is best effort.
+26/12/15 13:35:31 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/15 13:35:31 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+[Stage 3:>                                                          (0 + 1) / 1][Stage 4:>                                                          (0 + 2) / 4][Stage 4:=============================>                             (2 + 2) / 4]                                                                                fenetres calculees : 6
+--- ex5_agregats ok en 3.5s
+
+======================================================================
+>>> CELL ex5_detail
+======================================================================
++-----+-----+-------+--------+----------+--------+--------+--------+-------+-------+----------+----------+-------------+
+|debut|fin  |country|city    |nb_mesures|temp_moy|temp_min|temp_max|vent_l1|vent_l2|chaleur_l1|chaleur_l2|alertes_total|
++-----+-----+-------+--------+----------+--------+--------+--------+-------+-------+----------+----------+-------------+
+|13:30|13:35|inconnu|inconnue|4         |12.6    |12.6    |12.6    |0      |0      |0         |0         |0            |
+|13:31|13:36|inconnu|inconnue|6         |12.6    |12.6    |12.6    |0      |0      |0         |0         |0            |
+|13:32|13:37|inconnu|inconnue|6         |12.6    |12.6    |12.6    |0      |0      |0         |0         |0            |
+|13:33|13:38|inconnu|inconnue|6         |12.6    |12.6    |12.6    |0      |0      |0         |0         |0            |
+|13:34|13:39|inconnu|inconnue|6         |12.6    |12.6    |12.6    |0      |0      |0         |0         |0            |
+|13:35|13:40|inconnu|inconnue|2         |12.6    |12.6    |12.6    |0      |0      |0         |0         |0            |
++-----+-----+-------+--------+----------+--------+--------+--------+-------+-------+----------+----------+-------------+
+
+--- ex5_detail ok en 0.3s
+
+======================================================================
+>>> CELL ex5_par_pays
+======================================================================
++-------------+-------+------+-------+------------+---------------+--------+-------------+
+|debut_fenetre|country|villes|mesures|alertes_vent|alertes_chaleur|temp_moy|alertes_total|
++-------------+-------+------+-------+------------+---------------+--------+-------------+
+|13:30        |inconnu|1     |4      |0           |0              |12.6    |0            |
+|13:31        |inconnu|1     |6      |0           |0              |12.6    |0            |
+|13:32        |inconnu|1     |6      |0           |0              |12.6    |0            |
+|13:33        |inconnu|1     |6      |0           |0              |12.6    |0            |
+|13:34        |inconnu|1     |6      |0           |0              |12.6    |0            |
+|13:35        |inconnu|1     |2      |0           |0              |12.6    |0            |
++-------------+-------+------+-------+------------+---------------+--------+-------------+
+
+--- ex5_par_pays ok en 0.9s
+
+======================================================================
+>>> CELL ex6_geocodage
+======================================================================
+Paris           France                 FR    48.853     2.349
+Reykjavik       Iceland                IS    64.135   -21.895
+Dubai           United Arab Emirates   AE    25.077    55.309
+Singapore       Singapore              SG     1.290   103.850
+Sydney          Australia              AU   -33.868   151.207
+Alice Springs   Australia              AU   -23.697   133.884
+--- ex6_geocodage ok en 5.6s
+
+======================================================================
+>>> CELL ex6_script
+======================================================================
+Writing /home/jovyan/work/scripts/producer_city.py
+--- ex6_script ok en 0.0s
+
+======================================================================
+>>> CELL ex6_run
+======================================================================
+$ python scripts/producer_city.py --ville Paris --pays France --repetitions 10 --intervalle 5 --bruit 12
+10 releve(s) de France/Paris publie(s) dans 'weather_stream' (base : 12.6 degres, 10.2 km/h)
+
+$ python scripts/producer_city.py --ville Reykjavik --pays Iceland --repetitions 10 --intervalle 5 --bruit 12
+10 releve(s) de Iceland/Reykjavik publie(s) dans 'weather_stream' (base : 4.3 degres, 11.5 km/h)
+
+$ python scripts/producer_city.py --ville Dubai --pays United Arab Emirates --repetitions 10 --intervalle 5 --bruit 12
+10 releve(s) de United Arab Emirates/Dubai publie(s) dans 'weather_stream' (base : 23.8 degres, 8.7 km/h)
+
+$ python scripts/producer_city.py --ville Singapore --pays Singapore --repetitions 10 --intervalle 5 --bruit 12
+10 releve(s) de Singapore/Singapore publie(s) dans 'weather_stream' (base : 25.9 degres, 9.6 km/h)
+
+$ python scripts/producer_city.py --ville Sydney --pays Australia --repetitions 10 --intervalle 5 --bruit 12
+10 releve(s) de Australia/Sydney publie(s) dans 'weather_stream' (base : 21.7 degres, 16.9 km/h)
+
+$ python scripts/producer_city.py --ville Alice Springs --pays Australia --repetitions 10 --intervalle 5 --bruit 12
+10 releve(s) de Australia/Alice Springs publie(s) dans 'weather_stream' (base : 27.2 degres, 15.9 km/h)
+
+--- ex6_run ok en 46.5s
+
+======================================================================
+>>> CELL ex6_relance
+======================================================================
+26/12/15 13:36:28 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/15 13:36:28 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+[Stage 15:>                                                         (0 + 1) / 1]                                                                                26/12/15 13:36:29 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+[Stage 16:>                                                         (0 + 1) / 1]                                                                                nouvelles lignes transformees : 60
++--------------------+-------------+-------+--------+--------+--------+------------+---------------+
+|country             |city         |mesures|temp_min|temp_max|vent_max|alertes_vent|alertes_chaleur|
++--------------------+-------------+-------+--------+--------+--------+------------+---------------+
+|Australia           |Alice Springs|10     |16.4    |38.8    |15.5    |4           |7              |
+|Australia           |Sydney       |10     |12.5    |33.1    |13.9    |4           |5              |
+|France              |Paris        |10     |1.8     |18.6    |14.5    |4           |0              |
+|Iceland             |Reykjavik    |10     |-7.0    |14.0    |14.9    |2           |0              |
+|Singapore           |Singapore    |10     |14.0    |36.4    |11.7    |1           |6              |
+|United Arab Emirates|Dubai        |10     |12.0    |35.7    |10.1    |1           |5              |
+|inconnu             |inconnue     |6      |12.6    |12.6    |2.8     |0           |0              |
++--------------------+-------------+-------+--------+--------+--------+------------+---------------+
+
+--- ex6_relance ok en 2.5s
+
+======================================================================
+>>> CELL ex7_script
+======================================================================
+Writing /home/jovyan/work/scripts/hdfs_sink.py
+--- ex7_script ok en 0.0s
+
+======================================================================
+>>> CELL ex7_run
+======================================================================
+/hdfs-data/Australia/Alice_Springs/alerts.json                  10 ligne(s)
+/hdfs-data/Australia/Sydney/alerts.json                         10 ligne(s)
+/hdfs-data/France/Paris/alerts.json                             10 ligne(s)
+/hdfs-data/Iceland/Reykjavik/alerts.json                        10 ligne(s)
+/hdfs-data/Singapore/Singapore/alerts.json                      10 ligne(s)
+/hdfs-data/United_Arab_Emirates/Dubai/alerts.json               10 ligne(s)
+/hdfs-data/inconnu/inconnue/alerts.json                          6 ligne(s)
+
+66 message(s) lu(s) sur 'weather_transformed', 66 ligne(s) ecrite(s) dans HDFS
+--- ex7_run ok en 16.7s
+
+======================================================================
+>>> CELL ex7_verif
+======================================================================
+Australia/
+  Alice_Springs/
+    alerts.json  (2 770 octets)
+  Sydney/
+    alerts.json  (2 701 octets)
+France/
+  Paris/
+    alerts.json  (2 616 octets)
+Iceland/
+  Reykjavik/
+    alerts.json  (2 703 octets)
+Singapore/
+  Singapore/
+    alerts.json  (2 708 octets)
+United_Arab_Emirates/
+  Dubai/
+    alerts.json  (2 778 octets)
+inconnu/
+  inconnue/
+    alerts.json  (1 614 octets)
+
+Premiere ligne de France/Paris/alerts.json :
+{
+  "event_time": "2026-12-15T13:35:42Z",
+  "city": "Paris",
+  "country": "France",
+  "country_code": "FR",
+  "latitude": 48.85341,
+  "longitude": 2.3488,
+  "temperature": 9.4,
+  "windspeed": 0.0,
+  "weathercode": 3,
+  "wind_alert_level": "level_0",
+  "heat_alert_level": "level_0"
+}
+--- ex7_verif ok en 0.1s
+
+======================================================================
+>>> CELL ex8_style
+======================================================================
+style pret ; 6 teintes de serie disponibles
+--- ex8_style ok en 0.0s
+
+======================================================================
+>>> CELL ex8_lecture
+======================================================================
+60 releves lus depuis HDFS, 6 villes, 5 pays
+--- ex8_lecture ok en 2.5s
+
+======================================================================
+>>> CELL ex8_fig1
+======================================================================
++-------------+----+-------+----+
+|         city| min|moyenne| max|
++-------------+----+-------+----+
+|Alice Springs|16.4|   30.0|38.8|
+|        Dubai|12.0|   23.6|35.7|
+|        Paris| 1.8|   11.8|18.6|
+|    Reykjavik|-7.0|    1.4|14.0|
+|    Singapore|14.0|   26.4|36.4|
+|       Sydney|12.5|   23.7|33.1|
++-------------+----+-------+----+
+
+--- ex8_fig1 ok en 0.4s
+
+======================================================================
+>>> CELL ex8_fig2
+======================================================================
++-------------+---+-------+----+
+|         city|min|moyenne| max|
++-------------+---+-------+----+
+|Alice Springs|0.0|    6.7|15.5|
+|        Dubai|0.0|    4.6|10.1|
+|        Paris|0.0|    7.1|14.5|
+|    Reykjavik|0.0|    4.2|14.9|
+|    Singapore|0.0|    4.3|11.7|
+|       Sydney|0.0|    5.7|13.9|
++-------------+---+-------+----+
+
+--- ex8_fig2 ok en 0.3s
+
+======================================================================
+>>> CELL ex8_fig3
+======================================================================
+--- ex8_fig3 ok en 0.3s
+
+======================================================================
+>>> CELL ex8_fig4
+======================================================================
+--- ex8_fig4 ok en 0.6s
+
+======================================================================
+>>> CELL ex9_script
+======================================================================
+Writing /home/jovyan/work/scripts/history_loader.py
+--- ex9_script ok en 0.0s
+
+======================================================================
+>>> CELL ex9_run
+======================================================================
+topic 'weather_history_raw' cree
+topic 'weather_records' cree
+topic 'weather_anomalies' cree
+France/Paris : 3652 journees du 2016-12-09 au 2026-12-08 -> topic 'weather_history_raw' et /hdfs-data/France/Paris/weather_history_raw/daily.json
+Iceland/Reykjavik : 3652 journees du 2016-12-09 au 2026-12-08 -> topic 'weather_history_raw' et /hdfs-data/Iceland/Reykjavik/weather_history_raw/daily.json
+United Arab Emirates/Dubai : 3652 journees du 2016-12-09 au 2026-12-08 -> topic 'weather_history_raw' et /hdfs-data/United_Arab_Emirates/Dubai/weather_history_raw/daily.json
+Singapore/Singapore : 3652 journees du 2016-12-09 au 2026-12-08 -> topic 'weather_history_raw' et /hdfs-data/Singapore/Singapore/weather_history_raw/daily.json
+Australia/Sydney : 3652 journees du 2016-12-09 au 2026-12-08 -> topic 'weather_history_raw' et /hdfs-data/Australia/Sydney/weather_history_raw/daily.json
+Australia/Alice Springs : 3652 journees du 2016-12-09 au 2026-12-08 -> topic 'weather_history_raw' et /hdfs-data/Australia/Alice_Springs/weather_history_raw/daily.json
+--- ex9_run ok en 19.3s
+
+======================================================================
+>>> CELL ex9_verif
+======================================================================
+26/12/15 13:37:11 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+[Stage 71:>                                                         (0 + 1) / 1]                                                                                21912 journees chargees
++--------------------+-------------+-----+----------+----------+--------+
+|country             |city         |jours|du        |au        |temp_moy|
++--------------------+-------------+-----+----------+----------+--------+
+|Australia           |Alice Springs|3652 |2016-12-09|2026-12-08|22.5    |
+|Australia           |Sydney       |3652 |2016-12-09|2026-12-08|17.6    |
+|France              |Paris        |3652 |2016-12-09|2026-12-08|12.6    |
+|Iceland             |Reykjavik    |3652 |2016-12-09|2026-12-08|4.8     |
+|Singapore           |Singapore    |3652 |2016-12-09|2026-12-08|27.3    |
+|United Arab Emirates|Dubai        |3652 |2016-12-09|2026-12-08|28.2    |
++--------------------+-------------+-----+----------+----------+--------+
+
+messages dans weather_history_raw : 21912
+--- ex9_verif ok en 1.7s
+
+======================================================================
+>>> CELL ex10_records
+======================================================================
++-------------+------------------+-----------------+------------------+-----------------+---------------+--------------------+
+|city         |jour_le_plus_chaud|temp_max_decennie|jour_le_plus_froid|temp_min_decennie|jour_rafale_max|vent_max_decennie_ms|
++-------------+------------------+-----------------+------------------+-----------------+---------------+--------------------+
+|Alice Springs|2019-12-25        |45.0             |2024-07-03        |-1.5             |2018-08-30     |14.0                |
+|Sydney       |2020-01-04        |42.0             |2018-07-15        |1.0              |2020-02-09     |13.56               |
+|Paris        |2019-07-25        |40.7             |2018-02-08        |-10.2            |2017-01-12     |14.44               |
+|Reykjavik    |2018-07-29        |21.3             |2023-01-18        |-16.6            |2025-01-31     |19.08               |
+|Singapore    |2025-05-26        |35.2             |2025-01-11        |22.2             |2022-09-22     |10.5                |
+|Dubai        |2017-07-07        |47.9             |2021-01-09        |7.8              |2017-02-03     |14.89               |
++-------------+------------------+-----------------+------------------+-----------------+---------------+--------------------+
+
++-------------+-----------------------+---------------------+--------------------+--------------+
+|city         |periode_pluvieuse_debut|periode_pluvieuse_fin|precipitations_7j_mm|jours_analyses|
++-------------+-----------------------+---------------------+--------------------+--------------+
+|Alice Springs|2024-03-20             |2024-03-26           |130.5               |3652          |
+|Sydney       |2020-02-06             |2020-02-12           |249.4               |3652          |
+|Paris        |2025-07-19             |2025-07-25           |76.5                |3652          |
+|Reykjavik    |2026-11-22             |2026-11-28           |158.6               |3652          |
+|Singapore    |2020-06-12             |2020-06-18           |255.3               |3652          |
+|Dubai        |2026-03-21             |2026-03-27           |296.9               |3652          |
++-------------+-----------------------+---------------------+--------------------+--------------+
+
+--- ex10_records ok en 2.0s
+
+======================================================================
+>>> CELL ex10_publication
+======================================================================
+Australia/Alice Springs             -> topic 'weather_records' et /hdfs-data/Australia/Alice_Springs/weather_records/records.json
+Australia/Sydney                    -> topic 'weather_records' et /hdfs-data/Australia/Sydney/weather_records/records.json
+France/Paris                        -> topic 'weather_records' et /hdfs-data/France/Paris/weather_records/records.json
+Iceland/Reykjavik                   -> topic 'weather_records' et /hdfs-data/Iceland/Reykjavik/weather_records/records.json
+Singapore/Singapore                 -> topic 'weather_records' et /hdfs-data/Singapore/Singapore/weather_records/records.json
+United Arab Emirates/Dubai          -> topic 'weather_records' et /hdfs-data/United_Arab_Emirates/Dubai/weather_records/records.json
+--- ex10_publication ok en 1.9s
+
+======================================================================
+>>> CELL ex11_profils
+======================================================================
++----+-----+---------+---------+-----------------+
+|mois|jours|temp_mean|wind_mean|alert_probability|
++----+-----+---------+---------+-----------------+
+|1   |310  |4.53     |5.63     |0.0484           |
+|2   |282  |6.31     |5.78     |0.0638           |
+|3   |310  |8.38     |5.52     |0.0387           |
+|4   |300  |11.29    |5.01     |0.0367           |
+|5   |310  |14.9     |4.9      |0.1323           |
+|6   |300  |19.46    |4.75     |0.4167           |
+|7   |310  |20.97    |4.76     |0.529            |
+|8   |310  |20.57    |4.62     |0.529            |
+|9   |300  |17.14    |4.69     |0.2367           |
+|10  |310  |13.3     |5.31     |0.0581           |
+|11  |300  |8.08     |5.18     |0.02             |
+|12  |310  |5.94     |5.52     |0.0581           |
++----+-----+---------+---------+-----------------+
+
+France/Paris           -> /hdfs-data/France/Paris/seasonal_profile/
+Iceland/Reykjavik       -> /hdfs-data/Iceland/Reykjavik/seasonal_profile/
+United Arab Emirates/Dubai           -> /hdfs-data/United_Arab_Emirates/Dubai/seasonal_profile/
+Singapore/Singapore       -> /hdfs-data/Singapore/Singapore/seasonal_profile/
+Australia/Sydney          -> /hdfs-data/Australia/Sydney/seasonal_profile/
+Australia/Alice Springs   -> /hdfs-data/Australia/Alice_Springs/seasonal_profile/
+--- ex11_profils ok en 1.2s
+
+======================================================================
+>>> CELL ex12_validation
+======================================================================
+26/12/15 13:37:17 WARN SparkStringUtils: Truncated the string representation of a plan since it was too large. This behavior can be adjusted by setting 'spark.sql.debug.maxToStringFields'.
++--------------------+-------------+-------------+---------------+---------------+---------------+-------------+
+|country             |city         |mois_presents|mois_incomplets|temp_hors_plage|vent_hors_plage|profil_valide|
++--------------------+-------------+-------------+---------------+---------------+---------------+-------------+
+|Australia           |Alice Springs|12           |0              |0              |0              |true         |
+|Australia           |Sydney       |12           |0              |0              |0              |true         |
+|France              |Paris        |12           |0              |0              |0              |true         |
+|Iceland             |Reykjavik    |12           |0              |0              |0              |true         |
+|Singapore           |Singapore    |12           |0              |0              |0              |true         |
+|United Arab Emirates|Dubai        |12           |0              |0              |0              |true         |
++--------------------+-------------+-------------+---------------+---------------+---------------+-------------+
+
++----+---------+--------+------------+--------+--------+-----------------+-----------------+
+|mois|temp_mean|temp_std|temp_mediane|temp_q25|temp_q75|temp_min_observee|temp_max_observee|
++----+---------+--------+------------+--------+--------+-----------------+-----------------+
+|1   |4.53     |3.88    |4.7         |1.3     |7.7     |-6.8             |15.3             |
+|2   |6.31     |3.74    |6.7         |4.1     |8.8     |-10.2            |19.1             |
+|3   |8.38     |2.75    |8.4         |6.6     |10.4    |-3.5             |23.5             |
+|4   |11.29    |3.47    |11.3        |9.2     |13.7    |-2.2             |29.0             |
+|5   |14.9     |3.67    |14.5        |12.1    |16.9    |2.1              |32.7             |
+|6   |19.46    |3.94    |19.0        |16.7    |21.8    |6.3              |39.8             |
+|7   |20.97    |3.17    |20.3        |18.7    |22.6    |9.4              |40.7             |
+|8   |20.57    |3.15    |20.2        |18.3    |22.3    |8.7              |38.7             |
+|9   |17.14    |3.34    |17.1        |15.0    |19.3    |4.4              |33.7             |
+|10  |13.3     |2.81    |13.1        |11.5    |15.2    |1.9              |27.0             |
+|11  |8.08     |3.19    |8.4         |5.9     |10.5    |-3.7             |18.9             |
+|12  |5.94     |3.76    |6.3         |3.4     |8.7     |-5.5             |15.9             |
++----+---------+--------+------------+--------+--------+-----------------+-----------------+
+
+--- ex12_validation ok en 0.8s
+
+======================================================================
+>>> CELL ex12_sauvegarde
+======================================================================
+/hdfs-data/France/Paris/seasonal_profile_enriched/2026/profile.json         12 mois, valide=True
+/hdfs-data/Iceland/Reykjavik/seasonal_profile_enriched/2026/profile.json    12 mois, valide=True
+/hdfs-data/United_Arab_Emirates/Dubai/seasonal_profile_enriched/2026/profile.json 12 mois, valide=True
+/hdfs-data/Singapore/Singapore/seasonal_profile_enriched/2026/profile.json  12 mois, valide=True
+/hdfs-data/Australia/Sydney/seasonal_profile_enriched/2026/profile.json     12 mois, valide=True
+/hdfs-data/Australia/Alice_Springs/seasonal_profile_enriched/2026/profile.json 12 mois, valide=True
+--- ex12_sauvegarde ok en 1.2s
+
+======================================================================
+>>> CELL ex13_reference
+======================================================================
+72 lignes de reference (6 villes x 12 mois)
++--------------------+-----+----+---------+--------+---------+--------+-----------------+
+|country             |city |mois|temp_mean|temp_std|wind_mean|wind_std|alert_probability|
++--------------------+-----+----+---------+--------+---------+--------+-----------------+
+|United Arab Emirates|Dubai|1   |19.13    |1.61    |5.95     |1.7     |0.3968           |
+|United Arab Emirates|Dubai|2   |20.45    |2.23    |6.31     |1.74    |0.6135           |
+|United Arab Emirates|Dubai|3   |23.37    |2.73    |6.9      |1.71    |0.8581           |
+|United Arab Emirates|Dubai|4   |27.33    |3.09    |6.82     |1.46    |0.9933           |
+|United Arab Emirates|Dubai|5   |31.21    |2.04    |7.02     |1.37    |1.0              |
+|United Arab Emirates|Dubai|6   |34.11    |1.39    |6.75     |1.15    |1.0              |
+|United Arab Emirates|Dubai|7   |35.9     |1.67    |6.93     |1.14    |1.0              |
+|United Arab Emirates|Dubai|8   |35.81    |1.44    |6.67     |1.0     |1.0              |
+|United Arab Emirates|Dubai|9   |33.37    |1.35    |6.53     |1.0     |1.0              |
+|United Arab Emirates|Dubai|10  |29.9     |1.72    |6.11     |0.91    |1.0              |
+|United Arab Emirates|Dubai|11  |25.5     |1.91    |5.72     |1.07    |0.99             |
+|United Arab Emirates|Dubai|12  |21.33    |1.79    |5.4      |1.35    |0.8226           |
++--------------------+-----+----+---------+--------+---------+--------+-----------------+
+
+--- ex13_reference ok en 0.6s
+
+======================================================================
+>>> CELL ex13_detection
+======================================================================
+26/12/15 13:37:20 WARN ResolveWriteToStream: spark.sql.adaptive.enabled is not supported in streaming DataFrames/Datasets and will be disabled.
+26/12/15 13:37:20 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+[Stage 195:>                                                        (0 + 1) / 1]                                                                                lot 0 : 60 anomalie(s), 6 fichier(s) HDFS
+anomalies traitees : 66
+--- ex13_detection ok en 3.6s
+
+======================================================================
+>>> CELL ex13_verif
+======================================================================
+26/12/15 13:37:23 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+26/12/15 13:37:24 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+26/12/15 13:37:24 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+[Stage 205:>                                                        (0 + 1) / 1]                                                                                60 anomalies dans le topic 'weather_anomalies'
++--------------------+-------------+----------------+-----+
+|country             |city         |anomaly_type    |count|
++--------------------+-------------+----------------+-----+
+|France              |Paris        |heat_wave       |6    |
+|Australia           |Sydney       |heat_wave       |5    |
+|United Arab Emirates|Dubai        |heat_wave       |4    |
+|Singapore           |Singapore    |heat_wave       |4    |
+|France              |Paris        |unexpected_alert|4    |
+|France              |Paris        |wind_burst      |4    |
+|Australia           |Alice Springs|wind_burst      |4    |
+|Australia           |Sydney       |wind_burst      |4    |
+|United Arab Emirates|Dubai        |cold_spell      |3    |
+|Australia           |Sydney       |cold_spell      |3    |
+|Iceland             |Reykjavik    |heat_wave       |3    |
+|Australia           |Alice Springs|cold_spell      |3    |
+|Australia           |Alice Springs|heat_wave       |3    |
+|Singapore           |Singapore    |cold_spell      |3    |
+|Singapore           |Singapore    |wind_burst      |2    |
+|United Arab Emirates|Dubai        |wind_burst      |2    |
+|Iceland             |Reykjavik    |cold_spell      |2    |
+|Iceland             |Reykjavik    |wind_burst      |1    |
++--------------------+-------------+----------------+-----+
+
++-------------+--------------------+--------------------+-----------+--------------+--------------+----------+------------+
+|city         |country             |event_time          |variable   |observed_value|expected_value|is_anomaly|anomaly_type|
++-------------+--------------------+--------------------+-----------+--------------+--------------+----------+------------+
+|Dubai        |United Arab Emirates|2026-12-15T13:35:42Z|temperature|27.1          |21.33         |true      |heat_wave   |
+|Sydney       |Australia           |2026-12-15T13:35:42Z|temperature|28.1          |21.66         |true      |heat_wave   |
+|Singapore    |Singapore           |2026-12-15T13:35:42Z|temperature|33.2          |26.49         |true      |heat_wave   |
+|Singapore    |Singapore           |2026-12-15T13:35:42Z|windspeed  |9.03          |7.38          |true      |wind_burst  |
+|Alice Springs|Australia           |2026-12-15T13:35:42Z|temperature|36.1          |29.62         |true      |heat_wave   |
++-------------+--------------------+--------------------+-----------+--------------+--------------+----------+------------+
+only showing top 5 rows
+
+
+Arborescence des anomalies dans HDFS :
+  /hdfs-data/France/Paris/anomalies/2026/12/anomalies.json               14 ligne(s)
+  /hdfs-data/Iceland/Reykjavik/anomalies/2026/12/anomalies.json          6 ligne(s)
+  /hdfs-data/United_Arab_Emirates/Dubai/anomalies/2026/12/anomalies.json 9 ligne(s)
+  /hdfs-data/Singapore/Singapore/anomalies/2026/12/anomalies.json        9 ligne(s)
+  /hdfs-data/Australia/Sydney/anomalies/2026/12/anomalies.json           12 ligne(s)
+  /hdfs-data/Australia/Alice_Springs/anomalies/2026/12/anomalies.json    10 ligne(s)
+--- ex13_verif ok en 2.1s
+
+======================================================================
+>>> CELL ex14_gabarit
+======================================================================
+Writing /home/jovyan/work/scripts/dashboard.html.tpl
+--- ex14_gabarit ok en 0.0s
+
+======================================================================
+>>> CELL ex14_donnees
+======================================================================
+26/12/15 13:37:26 WARN AdminClientConfig: These configurations '[key.deserializer, value.deserializer, enable.auto.commit, max.poll.records, auto.offset.reset]' were supplied but are not used yet.
+temps_reel        60 lignes
+climatologie      72 lignes
+records            6 lignes
+anomalies         60 lignes
+--- ex14_donnees ok en 1.5s
+
+======================================================================
+>>> CELL ex14_page
+======================================================================
+/home/jovyan/work/dashboard.html ecrit (50 131 caracteres)
+--- ex14_page ok en 0.0s
+
+======================================================================
+>>> CELL ex14_affichage
+======================================================================
+<IPython.lib.display.IFrame object at 0x70156751f210>
+--- ex14_affichage ok en 0.3s
+
+TOUTES LES CELLULES OK
