@@ -7,6 +7,7 @@
 #   Master Spark    http://localhost:8080
 #   HDFS            http://localhost:9870
 #   Kafka           kafka:9092 depuis les conteneurs, localhost:9094 depuis le PC
+#   Streamlit       http://localhost:8501   (exercice 14 : docker compose up -d streamlit)
 
 x-spark: &spark
   image: kafka-meteo/pyspark:latest
@@ -121,6 +122,26 @@ services:
         "start-notebook.sh",
         "--IdentityProvider.token=",
         "--ServerApp.disable_check_xsrf=True",
+      ]
+
+  # Exercice 14 : le frontend global. Conteneur separe, meme image et meme montage ./work,
+  # pour ne pas perturber le notebook. Il lit HDFS et Kafka directement.
+  # numpy est epingle sous la version 2 : le pandas de l'image est compile contre numpy 1.x,
+  # et l'installation de streamlit ferait autrement passer numpy en 2.x (incompatibilite binaire).
+  streamlit:
+    <<: *spark
+    container_name: streamlit
+    hostname: streamlit
+    depends_on:
+      - namenode
+      - kafka
+    ports:
+      - "8501:8501"
+    command:
+      [
+        "bash",
+        "-c",
+        "pip install --quiet --no-cache-dir streamlit==1.68.0 'numpy<2' && exec streamlit run /home/jovyan/work/app_streamlit.py --server.port=8501 --server.address=0.0.0.0 --server.headless=true --browser.gatherUsageStats=false",
       ]
 
   kafka:

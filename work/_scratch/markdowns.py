@@ -400,38 +400,9 @@ découpé par année et par mois comme l'exige le chemin.""",
 
 "ex13_verif": """### Vérification""",
 
-"ex14_gabarit": """## Exercice 14 — Frontend global de visualisation météo
 
-> Numéroté « Exercice 13 » une seconde fois dans le PDF.
 
-Créer une interface web qui regroupe **tous les dashboards et visualisations** issus des exercices
-précédents (temps réel, historique, comparaisons et anomalies).
 
-### Le gabarit HTML
-
-Une page autonome : aucun CDN, aucune dépendance, les graphiques sont du SVG dessiné à la main. Elle
-s'ouvre hors ligne et reste lisible une fois le TP rendu.
-
-Ce qu'elle reprend : les relevés temps réel (exercices 4 et 7), la climatologie sur dix ans
-(exercices 11 et 12), les records (exercice 10) et les anomalies (exercice 13).
-
-Côté lecture : viseur et infobulle au survol des courbes, légende, **thème sombre** suivant le réglage du
-système, et un bouton « Voir le tableau » sous chaque graphique — un graphique sans équivalent chiffré
-exclut une partie des lecteurs.
-
-Les données ne sont pas écrites ici : le gabarit porte un marqueur `%%DONNEES%%` que la cellule suivante
-remplace.""",
-
-"ex14_donnees": """### Rassemblement des données
-
-Quatre jeux de données, issus de quatre exercices différents, réunis en un seul objet JSON.""",
-
-"ex14_page": """### Génération de la page""",
-
-"ex14_affichage": """### Affichage
-
-La page est aussi un fichier à part entière : `work/dashboard.html`, ouvrable directement dans un
-navigateur, ou depuis JupyterLab par un clic droit → *Open With* → *HTML Viewer*.""",
 }
 
 FIN = """---

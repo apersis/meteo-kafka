@@ -2,7 +2,7 @@
 # Même Spark et même Python partout ; kafka-python et le connecteur Kafka déjà installés.
 FROM jupyter/pyspark-notebook:latest
 
-RUN pip install --no-cache-dir kafka-python==2.3.3 requests hdfs==2.7.3
+RUN pip install --no-cache-dir kafka-python==2.3.3 requests hdfs==2.7.3 streamlit==1.68.0 "numpy<2"
 
 # Connecteur Kafka à la version exacte de Spark et de Scala de l'image (lue dans le nom du jar spark-core_<scala>-<spark>.jar)
 USER root
